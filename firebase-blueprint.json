@@ -1,0 +1,84 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user profile in CivicEye",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "aadhaarMock": { "type": "string" },
+        "location": { "type": "object" },
+        "assignedWard": { "type": "string" },
+        "trustScore": { "type": "integer" },
+        "reportsToday": { "type": "integer" },
+        "lastReportDate": { "type": "string" },
+        "role": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "name", "email", "role"]
+    },
+    "Issue": {
+      "title": "Issue",
+      "description": "A civic issue ticket reported by a citizen",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "severity": { "type": "string" },
+        "description": { "type": "string" },
+        "rootCause": { "type": "string" },
+        "location": { "type": "object" },
+        "mediaUrls": { "type": "array" },
+        "fixMediaUrl": { "type": "string" },
+        "status": { "type": "string" },
+        "reportedBy": { "type": "string" },
+        "reporterName": { "type": "string" },
+        "assignedTo": { "type": "string" },
+        "validationCount": { "type": "integer" },
+        "witnessLog": { "type": "array" },
+        "resourceEstimate": { "type": "object" },
+        "aiPriorityScore": { "type": "integer" },
+        "verificationNote": { "type": "string" },
+        "resolvedInDays": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "title", "category", "severity", "status", "reportedBy"]
+    },
+    "Ward": {
+      "title": "Ward",
+      "description": "Municipal ward statistics",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "city": { "type": "string" },
+        "totalIssues": { "type": "integer" },
+        "resolvedIssues": { "type": "integer" },
+        "openCritical": { "type": "integer" },
+        "avgResolutionDays": { "type": "number" },
+        "healthScore": { "type": "integer" },
+        "grade": { "type": "string" },
+        "lastUpdated": { "type": "string" }
+      },
+      "required": ["name", "city"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "#/entities/User",
+      "description": "User profile collection"
+    },
+    "/issues/{issueId}": {
+      "schema": "#/entities/Issue",
+      "description": "Civic issues/tickets collection"
+    },
+    "/wards/{wardId}": {
+      "schema": "#/entities/Ward",
+      "description": "Ward statistics collection"
+    }
+  }
+}

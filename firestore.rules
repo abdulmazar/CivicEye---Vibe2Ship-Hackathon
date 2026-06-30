@@ -1,0 +1,105 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Standard high-fidelity global helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Admin verification based on the users collection or verified emails
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'nitruu1@gmail.com' ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    // Validation Blueprint for User
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role'])
+        && data.keys().size() <= 15
+        && data.uid is string && data.uid.size() <= 128
+        && data.name is string && data.name.size() <= 100
+        && data.email is string && data.email.size() <= 100
+        && data.role is string && (data.role == 'citizen' || data.role == 'admin');
+    }
+
+    // Validation Blueprint for Issue
+    function isValidIssue(data) {
+      return data.keys().hasAll(['id', 'title', 'category', 'severity', 'status', 'reportedBy'])
+        && data.keys().size() <= 25
+        && data.id is string && data.id.size() <= 128
+        && data.title is string && data.title.size() <= 200
+        && data.category is string && data.category.size() <= 100
+        && data.severity is string && data.severity.size() <= 100
+        && data.status is string && data.status.size() <= 100
+        && data.reportedBy is string && data.reportedBy.size() <= 128;
+    }
+
+    // Validation Blueprint for Ward
+    function isValidWard(data) {
+      return data.keys().hasAll(['name', 'city'])
+        && data.keys().size() <= 15
+        && data.name is string && data.name.size() <= 150
+        && data.city is string && data.city.size() <= 150;
+    }
+
+    // Rules for Users collection
+    match /users/{userId} {
+      allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isOwner(userId) && isValidUser(incoming());
+      allow update: if isSignedIn() && (
+        (isOwner(userId) && isValidUser(incoming()) && incoming().role == existing().role) || 
+        isAdmin()
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Rules for Issues collection
+    match /issues/{issueId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidIssue(incoming()) && incoming().reportedBy == request.auth.uid;
+      allow update: if isSignedIn() && (
+        isAdmin() ||
+        (isValidIssue(incoming()) && (
+          // Action: Citizen validates or witnesses the issue
+          (incoming().diff(existing()).affectedKeys().hasOnly(['witnessLog', 'validationCount', 'severity', 'updatedAt']) && 
+           incoming().reportedBy == existing().reportedBy)
+        ))
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Rules for Wards collection
+    match /wards/{wardId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow write: if isAdmin();
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "CivicEye",
+  "description": "Civic issue reporting platform for Indian citizens with automatic Gemini AI classification, severity assignment, repair estimates, and live map visualization.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
